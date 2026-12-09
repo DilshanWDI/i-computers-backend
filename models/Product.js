@@ -12,7 +12,7 @@ const productSchema = new mongoose.Schema({
     },
     altNames: {
         type: [String],
-        required: false,
+        required: false,    
         default: []
     },
     price: {

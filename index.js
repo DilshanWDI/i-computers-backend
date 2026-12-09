@@ -1,36 +1,46 @@
-import express from "express"
-import mongoose from "mongoose"
-import userRouter from "./routers/userRouter.js"
-import productRouter from "./routers/productRouter.js"
-import authenticateUser from "./middlewares/authentication.js"
-import cors from "cors"
-import dotenv from "dotenv"
 
+import express from "express";
+import mongoose from "mongoose";
+import userRouter from "./routers/userRouter.js";
+import productRouter from "./routers/productRouter.js";
+import authenticateUser from "./middlewares/authentication.js";
+import cors from "cors";
+import dotenv from "dotenv";
+import orderRouter from "./routers/orderRouter.js";
 
-dotenv.config()
+dotenv.config();
 
-let app = express()
-const mongouri = process.env.MONGO_URI
+const app = express();
 
-mongoose.connect(mongouri).then(//mong
-    () => {
-        console.log("Connected to Mongodb")
-    }
-)
+const mongouri = process.env.MONGO_URI;
 
+// CORS must come before authentication and routes
+app.use(cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
-// middlware for convert complex understandless data to understandable data
-app.use(express.json())
+// Middleware
+app.use(express.json());
 
-app.use(authenticateUser)
+// Authentication
+app.use(authenticateUser);
 
-app.use(cors())
+// Routes
+app.use("/api/users", userRouter);
+app.use("/api/products", productRouter);
+app.use("/api/orders",orderRouter)
 
-
-app.listen(3000, () => {
-    console.log("Server is running on port 3000")
-})
-
-
-app.use("/api/users", userRouter)
-app.use("/api/products", productRouter)
+// MongoDB connection
+mongoose.connect(mongouri)
+    .then(() => {
+        console.log("Connected to MongoDB");
+        
+        app.listen(3000, () => {
+            console.log("Server is running on port 3000");
+        });
+    })
+    .catch((error) => {
+        console.error("MongoDB connection error:", error);
+    });
