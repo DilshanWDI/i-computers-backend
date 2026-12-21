@@ -98,3 +98,28 @@ export default async function createOrder(req, res) {
     }
 
 }
+
+export async function getOrders(req,res) {
+    try{
+        if (req.user==null) {
+                res.status(401).json({
+                    message:"You need to log First"
+                })
+                return
+        }
+
+        if (req.user.isAdmin) {
+            const orders =await order.find()
+            res.status(200).json(orders)
+        }else{
+            const orders= await order.find({email:req.user.email})
+            res.status(200).json(orders)
+        }
+
+
+    }catch(error){
+        res.status(500).json({
+            message:"Error Fetching Orders"
+        })
+    } 
+}
