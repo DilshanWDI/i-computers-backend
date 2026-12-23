@@ -89,37 +89,107 @@ export default async function createOrder(req, res) {
         })
 
     } catch (error) {
-          console.log("ORDER ERROR:", error)
+        console.log("ORDER ERROR:", error)
 
-    res.status(500).json({
-        message: "Error Creating Order",
-        error: error.message
-    })
+        res.status(500).json({
+            message: "Error Creating Order",
+            error: error.message
+        })
     }
 
 }
 
-export async function getOrders(req,res) {
-    try{
-        if (req.user==null) {
-                res.status(401).json({
-                    message:"You need to log First"
+export async function getOrders(req, res) {
+    try {
+
+        const pageSizeinString = req.params.pageSize || "10"
+        const pageNumberinString = req.params.pageNumber || "1"
+
+        const pageSize = parseInt(pageSizeinString)
+        const pageNumber = parseInt(pageNumberinString)
+
+        if (pageSize<1 || pageSize>100) {
+                res.status(400)({
+                    message :"Page size Should Be Between 1 and 100"
                 })
-                return
+            
+            }
+
+
+        if (req.user == null) {
+            res.status(401).json({
+                message: "You need to log First"
+            })
+            return
         }
 
         if (req.user.isAdmin) {
-            const orders =await order.find()
-            res.status(200).json(orders)
-        }else{
-            const orders= await order.find({email:req.user.email})
-            res.status(200).json(orders)
+
+            const orderCount = await order.countDocuments()
+            const totalPages = Math.ceil(orderCount / pageSize)
+            const orders = await order.find().sort({ data: -1 }).skip((pageNumber - 1) * pageSize).limit(pageSize).limit(pageSize)
+
+            res.status(200).json({
+                orders: orders,
+                totalPages: totalPages,
+                total:orderCount
+            })
+        } else {
+            const orders = await order.find({ email: req.user.email }).sort({ data: -1 }).skip((pageNumber - 1) * pageSize).limit(pageSize).limit(pageSize)
+           res.status(200).json({
+                orders: orders, 
+                totalPages: totalPages,
+                total:orderCount
+            })
         }
 
 
-    }catch(error){
+    } catch (error) {
         res.status(500).json({
-            message:"Error Fetching Orders"
+            message: "Error Fetching Orders"
         })
-    } 
+    }
+}
+
+export async function updateOrderStatusAndNotes(req, res) {
+
+    if (!req.user || !req.user.isAdmin) {
+        return res.status(403).json({
+            message: "You Are Not Allowed To Perform This Action"
+        })
+    }
+
+    try {
+
+        const orderId = req.params.orderId
+
+        const updatedOrder = await order.findOneAndUpdate(
+            { orderId: orderId },
+            {
+                status: req.body.status,
+                notes: req.body.notes
+            },
+            { new: true }
+        )
+
+        if (!updatedOrder) {
+            return res.status(404).json({
+                message: "Order Not Found"
+            })
+        }
+
+        return res.status(200).json({
+            message: "Order Updated Successfully",
+            order: updatedOrder
+        })
+
+    } catch (error) {
+
+        console.log("UPDATE ORDER ERROR:", error)
+
+        return res.status(500).json({
+            message: "Error Updating Order Status",
+            error: error.message
+        })
+    }
 }

@@ -138,14 +138,14 @@ export async function getProductById(req, res) {
             if (product.isAvailable) {
                 res.status(200).json(product)
             } else {
-                if (isAdmin(req))  {
+                if (isAdmin(req)) {
                     {
                         res.status(403).json(product)
                     }
                 } else {
-                  res.status(403).json({
-                    message: "acess denid"
-                  })
+                    res.status(403).json({
+                        message: "acess denid"
+                    })
                 }
             }
         }
@@ -155,3 +155,28 @@ export async function getProductById(req, res) {
         })
     }
 }
+
+export async function searchProducts(req, res) {
+    try {
+
+        const query = req.params.query;
+        const products = await Product.find(
+            {
+
+                $or: [
+                    { name: { $regex: query, $options: "i" }, },
+                    {description: { $regex: query, $options: "i" }},
+                    {altNames: { $elemMatch:{$regex:query,$options:"i"}}}
+                ]
+
+            }
+        )
+        res.json(products)
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error Searching Products"
+        })
+    }
+}
+
